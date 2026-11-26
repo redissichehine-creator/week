@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chahine's week</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful flex between friends, a dev's terminal that happens to be useful
+   IDEA: a hacker's console that "decrypts" Chahine's week
+   PICTURE: the week itself, days as cards with big hanging times, free slots glowing
+   COLOUR and TYPE: terminal black-green ground, phosphor green free slots, blue uni, coral gym; JetBrains Mono + Space Grotesk
+   LAYOUT: boot screen, then status bar, week list, sticky meet bar, the forbidden button */
+:root{color-scheme:dark;--bg:#07110c;--panel:#0d1a13;--line:#1d3326;--ink:#e6f2ea;--mute:#8fa89a;--free:#3dff8a;--free-bg:#0f2e1c;--uni:#7cb8ff;--uni-bg:#13243a;--gym:#ff8a65;--gym-bg:#3a1c13;--red:#ff3b3b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px}
+header h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:8px 0 4px;letter-spacing:-.02em}
+header p{margin:0;color:var(--mute)}
+.prompt{color:var(--free);font-size:13px}
+.status{margin:20px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;gap:12px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--free);box-shadow:0 0 12px var(--free);animation:pulse 1.6s infinite}
+.dot.busy{background:var(--gym);box-shadow:0 0 12px var(--gym)}
+.dot.uni{background:var(--uni);box-shadow:0 0 12px var(--uni)}
+.dot.sleep{background:var(--mute);box-shadow:none;animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.day{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;margin-bottom:12px}
+.day.today{border-color:var(--free);box-shadow:0 0 0 1px var(--free) inset}
+.day h2{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+.day h2 small{font-size:12px;color:var(--free);font-weight:400}
+.slot{display:grid;grid-template-columns:7.2em 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;margin-top:6px;width:100%;border:0;text-align:left;font:inherit;color:inherit}
+.slot .t{font-family:"JetBrains Mono",monospace;font-size:13px;white-space:nowrap}
+.slot b{font-weight:500}
+.slot span.k{display:block;font-size:12px;opacity:.75}
+.uni{background:var(--uni-bg);color:var(--uni)}
+.gym{background:var(--gym-bg);color:var(--gym)}
+button.free{background:var(--free-bg);color:var(--free);cursor:pointer;min-height:48px;outline:1px dashed #2a6b45;outline-offset:-1px}
+button.free:hover{background:#13402a}
+button.free.sel{outline:2px solid var(--free);background:#16502f}
+button.free:focus-visible,.cta:focus-visible,.danger:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.weekend{color:var(--mute);font-size:14px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(7,17,12,.94);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));backdrop-filter:blur(6px)}
+.bar .in{max-width:640px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.bar .pick{flex:1;font-size:14px;color:var(--mute)}
+.bar .pick b{color:var(--free);font-weight:500}
+.cta{background:var(--free);color:#04140a;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.danger{display:block;width:100%;margin:28px 0 8px;padding:18px;font:700 20px "JetBrains Mono",monospace;color:#fff;background:#a11212;border:2px solid var(--red);border-radius:14px;cursor:pointer;animation:wiggle 2.5s infinite}
+.danger:hover{background:#c41616}
+@keyframes wiggle{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-2deg)}96%{transform:rotate(2deg)}}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin-top:8px}
+/* boot screen */
+#boot{position:fixed;inset:0;background:#000;z-index:50;padding:28px 20px;font:14px/1.9 "JetBrains Mono",monospace;color:var(--free);transition:opacity .5s}
+#boot.gone{opacity:0;pointer-events:none}
+.cursor::after{content:"_";animation:pulse 1s steps(1) infinite}
+/* hack overlay */
+#hack{position:fixed;inset:0;z-index:60;background:#000;display:none;overflow:hidden}
+#hack.on{display:block}
+#rain{position:absolute;inset:0;width:100%;height:100%}
+#term{position:absolute;left:16px;right:16px;top:20px;font:13px/1.7 "JetBrains Mono",monospace;color:#3dff8a;text-shadow:0 0 6px #3dff8a;background:rgba(0,0,0,.72);padding:14px;border:1px solid #1d5c36;border-radius:10px;max-width:620px;margin:0 auto}
+#term .err{color:var(--red);text-shadow:0 0 6px var(--red)}
+.pbar{display:inline-block;width:10em;height:.8em;border:1px solid currentColor;vertical-align:-1px;margin-left:6px}
+.pbar i{display:block;height:100%;width:0;background:currentColor}
+#alarm{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font:700 clamp(30px,10vw,72px)/1.05 "JetBrains Mono",monospace;color:#fff;background:rgba(200,0,0,.55);animation:flash .25s steps(1) infinite}
+@keyframes flash{50%{background:rgba(0,0,0,.6);color:var(--red)}}
+#finale{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000}
+#finale .finger{font-size:min(55vw,320px);line-height:1;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(0) rotate(-30deg)}to{transform:scale(1) rotate(0)}}
+#finale h2{font-size:clamp(24px,6vw,36px);margin:16px 0 6px;line-height:1.1}
+#finale p{color:var(--mute);margin:0 0 20px;max-width:30em}
+#finale button{font:500 16px "Space Grotesk",sans-serif;background:var(--free);color:#04140a;border:0;border-radius:10px;padding:12px 20px;min-height:44px;cursor:pointer}
+.shake{animation:shake .12s infinite}
+@keyframes shake{25%{transform:translate(3px,-2px)}50%{transform:translate(-3px,2px)}75%{transform:translate(2px,3px)}}
+.glitch{filter:hue-rotate(90deg) contrast(1.6)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="boot"><div id="bootlines"></div></div>
+
+<div class="wrap">
+  <header>
+    <div class="prompt mono">~/chahine $ cat week.json</div>
+    <h1>When's Chahine free?</h1>
+    <p>Hey <span id="fname">Haythem</span>. Tap a green slot, then hit "Let's meet".</p>
+  </header>
+
+  <div class="status" id="status"><div class="dot" id="sdot"></div><div id="stext">Checking where he is…</div></div>
+
+  <div class="legend"><span><i style="background:var(--uni)"></i>Uni</span><span><i style="background:var(--gym)"></i>Gym</span><span><i style="background:var(--free)"></i>Free, tap it</span></div>
+
+  <div id="week"></div>
+
+  <div class="day"><h2>Weekend</h2><div class="weekend">Flexible. Just text me.</div></div>
+
+  <button class="danger" id="danger">Don't press 3ASBA !</button>
+  <div class="foot mono">built by chahine · html/css/js · no templates</div>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="pick" id="pick">No slot picked yet</div>
+  <a class="cta" id="wa" href="#" target="_blank" rel="noopener">Let's meet →</a>
+</div></div>
+
+<div id="hack">
+  <canvas id="rain"></canvas>
+  <div id="term"></div>
+  <div id="alarm">SYSTEM<br>COMPROMISED</div>
+  <div id="finale">
+    <div class="finger">🖕</div>
+    <h2>Relax <span class="fn">Haythem</span>, it's just a website.</h2>
+    <p>Coded by Chahine. Still think I can't code? 😘</p>
+    <button id="back">Back to the schedule</button>
+  </div>
+</div>
+
+<script>
+{
+const WA_LINK = "https://wa.me/qr/TQG2NCSVLJYFA1?s=r";
+const WEEK = [
+  { day: "Monday", short: "Mon", items: [
+    { from: "08:00", to: "11:30", type: "uni", label: "PL" },
+    { from: "12:00", to: "15:30", type: "uni", label: "MPT" },
+    { from: "16:00", to: "19:30", type: "uni", label: "DS2" } ] },
+  { day: "Tuesday", short: "Tue", items: [
+    { from: "14:00", to: "16:00", type: "uni", label: "Datenbanken" },
+    { from: "17:30", to: "18:00", type: "uni", label: "SE1" } ] },
+  { day: "Wednesday", short: "Wed", items: [
+    { from: "09:00", to: "11:00", type: "gym", label: "Gym" } ] },
+  { day: "Thursday", short: "Thu", items: [
+    { from: "08:00", to: "11:30", type: "uni", label: "Robotik" },
+    { from: "15:00", to: "17:00", type: "gym", label: "Gym" } ] },
+  { day: "Friday", short: "Fri", items: [
+    { from: "09:00", to: "11:00", type: "gym", label: "Gym" },
+    { from: "16:00", to: "19:30", type: "uni", label: "EZS" } ] }
+];
+const DAY_START = "08:00", DAY_END = "22:00", MIN_FREE = 60;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const toTime = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+let friend = "Haythem";
+try { const n = new URLSearchParams(location.search).get("name"); if (n) friend = n.slice(0, 30); } catch (e) {}
+document.getElementById("fname").textContent = friend;
+document.querySelectorAll(".fn").forEach(el => el.textContent = friend);
+
+function withFree(items) {
+  const out = []; let cur = toMin(DAY_START);
+  const sorted = [...items].sort((a, b) => toMin(a.from) - toMin(b.from));
+  for (const it of sorted) {
+    if (toMin(it.from) - cur >= MIN_FREE) out.push({ from: toTime(cur), to: it.from, type: "free" });
+    out.push(it); cur = Math.max(cur, toMin(it.to));
+  }
+  if (toMin(DAY_END) - cur >= MIN_FREE) out.push({ from: toTime(cur), to: DAY_END, type: "free" });
+  return out;
+}
+
+function berlinNow() {
+  const p = {};
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .formatToParts(new Date()).forEach(x => p[x.type] = x.value);
+  return { wd: p.weekday, min: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+}
+
+const now = berlinNow();
+document.getElementById("week").innerHTML = WEEK.map((d, di) => {
+  const today = d.short === now.wd;
+  return `<div class="day${today ? " today" : ""}"><h2>${esc(d.day)}${today ? "<small class='mono'>today</small>" : ""}</h2>` +
+    withFree(d.items).map(s => s.type === "free"
+      ? `<button class="slot free" data-day="${di}" data-from="${s.from}" data-to="${s.to}"><span class="t">${s.from}–${s.to}</span><span><b>Free</b><span class="k">tap to pick</span></span></button>`
+      : `<div class="slot ${s.type}"><span class="t">${s.from}–${s.to}</span><span><b>${esc(s.label)}</b><span class="k">${s.type === "uni" ? "Uni" : "Training"}</span></span></div>`
+    ).join("") + `</div>`;
+}).join("");
+
+function setStatus() {
+  const n = berlinNow(), dot = document.getElementById("sdot"), txt = document.getElementById("stext");
+  const d = WEEK.find(x => x.short === n.wd);
+  dot.className = "dot";
+  if (!d) { txt.textContent = "Weekend mode. Text him."; return; }
+  if (n.min < toMin(DAY_START) || n.min >= toMin(DAY_END)) { dot.classList.add("sleep"); txt.textContent = "Probably sleeping right now."; return; }
+  const it = d.items.find(i => n.min >= toMin(i.from) && n.min < toMin(i.to));
+  if (it) { dot.classList.add(it.type === "gym" ? "busy" : "uni"); txt.textContent = (it.type === "gym" ? "At the gym" : "In " + it.label) + " until " + it.to + "."; }
+  else txt.textContent = "Free right now. Text him.";
+}
+setStatus(); setInterval(setStatus, 60000);
+
+const wa = document.getElementById("wa"), pick = document.getElementById("pick");
+wa.href = WA_LINK;
+wa.addEventListener("click", () => {
+  if (wa.dataset.msg && navigator.clipboard) navigator.clipboard.writeText(wa.dataset.msg).catch(() => {});
+});
+document.getElementById("week").addEventListener("click", e => {
+  const b = e.target.closest("button.free"); if (!b) return;
+  document.querySelectorAll("button.free.sel").forEach(x => x.classList.remove("sel"));
+  b.classList.add("sel");
+  const day = WEEK[Number(b.dataset.day)].day;
+  pick.innerHTML = `<b>${esc(day)}</b> ${b.dataset.from}–${b.dataset.to}`;
+  const msg = `Yo Chahine, it's ${friend}. ${day} works for me, you're free ${b.dataset.from}–${b.dataset.to}. Let's meet?`;
+  wa.dataset.msg = msg;
+  pick.innerHTML += " · <small>message gets copied, just paste it</small>";
+});
+
+/* boot */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const boot = document.getElementById("boot"), box = document.getElementById("bootlines");
+  const lines = ["> ssh chahine@week", "> loading uni.sys ......... ok", "> loading gym.sys ......... ok", "> scanning for free time ...", "> " + document.querySelectorAll("button.free").length + " free slots found", "> welcome, " + friend];
+  for (const l of lines) { const el = document.createElement("div"); el.className = "cursor"; box.appendChild(el);
+    for (const ch of l) { el.textContent += ch; await sleep(14); }
+    el.className = ""; await sleep(160); }
+  await sleep(500); boot.classList.add("gone");
+})();
+
+/* hack */
+const hack = document.getElementById("hack"), term = document.getElementById("term"), alarm = document.getElementById("alarm"), finale = document.getElementById("finale"), canvas = document.getElementById("rain");
+let raining = false, ac = null;
+function beep(f, d) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = f; g.gain.value = .04; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) {} }
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function rain() {
+  const ctx = canvas.getContext("2d"); const W = canvas.width = innerWidth, H = canvas.height = innerHeight;
+  const cols = Math.floor(W / 14), y = Array(cols).fill(0).map(() => Math.random() * -50);
+  const chars = "アカサタナハマヤラワ01ABCDEF<>/$#";
+  (function frame() { if (!raining) return;
+    ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#1fd66b"; ctx.font = "14px monospace";
+    y.forEach((v, i) => { ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 14, v * 14); y[i] = v * 14 > H && Math.random() > .97 ? 0 : v + 1; });
+    requestAnimationFrame(frame); })();
+}
+async function type(text, cls) { const el = document.createElement("div"); if (cls) el.className = cls; term.appendChild(el);
+  for (const ch of text) { el.textContent += ch; if (Math.random() > .7) beep(900 + Math.random() * 600, .02); await sleep(12); } return el; }
+async function progress(label) { const el = await type(label); const b = document.createElement("span"); b.className = "pbar"; b.innerHTML = "<i></i>"; el.appendChild(b);
+  const pct = document.createElement("span"); el.appendChild(pct);
+  for (let p = 0; p <= 100; p += 4) { b.firstChild.style.width = p + "%"; pct.textContent = " " + p + "%"; await sleep(45); } }
+
+document.getElementById("danger").addEventListener("click", async () => {
+  term.innerHTML = ""; term.style.display = "block"; alarm.style.display = "none"; finale.style.display = "none";
+  hack.classList.add("on"); document.body.style.overflow = "hidden"; raining = true; rain(); buzz([80, 40, 80]);
+  hack.classList.add("shake"); await sleep(400); hack.classList.remove("shake");
+  await type("> bypassing firewall ........ done");
+  await type("> target locked: " + friend + "'s phone");
+  await progress("> accessing gallery");
+  await type("> 2,847 photos found. some of them... wow");
+  await progress("> copying search history");
+  await type("> sending search history to mom ...", "err");
+  await progress("> upload");
+  hack.classList.add("shake", "glitch"); buzz([200, 100, 200, 100, 400]);
+  await type("> ERROR: " + friend + " has been fully pwned", "err");
+  await sleep(300);
+  term.style.display = "none"; alarm.style.display = "flex";
+  for (let i = 0; i < 6; i++) { beep(i % 2 ? 300 : 600, .15); await sleep(220); }
+  hack.classList.remove("shake", "glitch"); alarm.style.display = "none"; raining = false;
+  finale.style.display = "flex"; beep(200, .3);
+});
+document.getElementById("back").addEventListener("click", () => { hack.classList.remove("on"); finale.style.display = "none"; document.body.style.overflow = ""; });
+}
+</script>
+</body>
+</html>
